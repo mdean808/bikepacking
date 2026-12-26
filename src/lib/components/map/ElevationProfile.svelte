@@ -1,29 +1,28 @@
 <script lang="ts">
   import { dayColor } from '$lib/geo';
-  import { elevationAtDistance, type ElevationPoint, type TripElevation } from '$lib/elevation';
-  import type { RouteHoverState } from './routeHover.svelte.js';
+  import {
+    dayAtDistance,
+    elevationAtDistance,
+    type ElevationPoint,
+    type TripElevation
+  } from '$lib/elevation';
   import type { ProfileCluster } from './types';
 
   interface Props {
     elevation: TripElevation;
-    hover: RouteHoverState;
+    hoverKm: number | null;
     days?: { title: string; description: string }[];
     clusters?: ProfileCluster[];
     oncenter?: (distanceKm: number) => void;
   }
 
-  let { elevation, hover, days, clusters, oncenter }: Props = $props();
+  let { elevation, hoverKm = $bindable(), days, clusters, oncenter }: Props = $props();
 
-  /** Inset in px around the plot, leaving room for the axis labels. */
   const PAD = { top: 14, right: 14, bottom: 18, left: 48 };
-  /** Height in px of the day-name strip below the chart. */
   const LABEL_BAND = 22;
-  /** Radius in px of a cluster dot at rest, and once hovered. */
   const DOT_R = 6;
   const DOT_HOVER_R = 16;
-  /** Narrowest span in px worth drawing a band for. */
   const MIN_SPAN_PX = 4;
-  /** How long a dot takes to open, in ms. Paired with the CSS at the foot of the file. */
   const DOT_OPEN_MS = 220;
 
   let w = $state(0);
@@ -97,29 +96,20 @@
     return ticks.filter((km) => km === 0 || endX - chart.x(km) > MIN_END_GAP);
   });
 
-  const dayIndexAt = (km: number) => {
-    let di = 0;
-    for (let i = 0; i < elevation.dayOffsetsKm.length; i++) {
-      if (km >= elevation.dayOffsetsKm[i]) di = i;
-      else break;
-    }
-    return di;
-  };
-
   const cross = $derived.by(() => {
-    if (hover.distanceKm == null) return null;
-    const km = Math.min(Math.max(hover.distanceKm, 0), elevation.totalKm);
+    if (hoverKm == null) return null;
+    const km = Math.min(Math.max(hoverKm, 0), elevation.totalKm);
     const m = elevationAtDistance(elevation, km);
     return {
       km,
       m,
       cx: chart.x(km),
       cy: m == null ? null : chart.y(m),
-      color: dayColor(dayIndexAt(km))
+      color: dayColor(dayAtDistance(elevation, km))
     };
   });
 
-  const activeDay = $derived(cross ? dayIndexAt(cross.km) : null);
+  const activeDay = $derived(cross ? dayAtDistance(elevation, cross.km) : null);
 
   let hoveredCluster = $state<string | null>(null);
   /** Scopes the clip path to this component, so a second profile can't reuse it. */
@@ -193,7 +183,7 @@
       raf = null;
       if (pendingX == null) return;
       const km = kmAtClientX(pendingX);
-      if (km != null) hover.set(km, 'profile');
+      if (km != null) hoverKm = km;
     });
   };
   const onClick = (e: MouseEvent) => {
@@ -205,7 +195,7 @@
       cancelAnimationFrame(raf);
       raf = null;
     }
-    hover.clear('profile');
+    hoverKm = null;
   };
 </script>
 

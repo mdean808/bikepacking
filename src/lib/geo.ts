@@ -63,18 +63,7 @@ export const dayIndexForTime = (days: Day[], t: number | null): number | null =>
  * keeping the order they came in.
  */
 export const orderImagesByTime = (images: Image[]): Image[] =>
-  images
-    .map((image, order) => ({ image, order }))
-    .sort((a, b) => {
-      const at = a.image.takenAt;
-      const bt = b.image.takenAt;
-      if (at == null || bt == null) {
-        if (at !== bt) return at == null ? 1 : -1;
-        return a.order - b.order;
-      }
-      return at - bt || a.order - b.order;
-    })
-    .map((r) => r.image);
+  images.toSorted((a, b) => (a.takenAt ?? Infinity) - (b.takenAt ?? Infinity) || 0);
 
 /** Returns the first coordinate of a route's first line, or null if it has none. */
 export const getRouteStart = (fc: FeatureCollection): [number, number] | null => {

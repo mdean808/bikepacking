@@ -18,7 +18,6 @@
   import ElevationProfile from './ElevationProfile.svelte';
   import HoverMarker from './HoverMarker.svelte';
   import { createHoverState } from './hover.svelte.js';
-  import { createRouteHover } from './routeHover.svelte.js';
   import { anchorOnRoute, buildTripElevation, pointAtDistance } from '$lib/elevation';
   import type * as maplibregl from 'maplibre-gl';
   import type { Feature, Point } from 'geojson';
@@ -44,10 +43,10 @@
   /** The properties supercluster puts on a cluster, as opposed to a lone photo. */
   type ClusterProps = { cluster: true; cluster_id: number; point_count: number };
 
-  const hover = createHoverState();
-  const routeHover = createRouteHover();
+  /** Where the elevation profile is hovered, measured from the start of the trip. */
+  let hoverKm = $state<number | null>(null);
+  const hover = createHoverState(() => hoverPoint?.dayIndex ?? null);
 
-  /** How tall the per-day list may grow before it scrolls, in px. */
   const DAY_LIST_MAX_H = 224;
 
   /**
@@ -78,9 +77,7 @@
 
   const elevation = $derived.by(() => buildTripElevation(trip.days.map((d) => d.geoJSON)));
 
-  const hoverPoint = $derived(
-    routeHover.distanceKm == null ? null : pointAtDistance(elevation, routeHover.distanceKm)
-  );
+  const hoverPoint = $derived(hoverKm == null ? null : pointAtDistance(elevation, hoverKm));
 
   const photoAnchors = $derived.by<PhotoAnchor[]>(() =>
     images
@@ -280,17 +277,6 @@
     if (pt && map) map.easeTo({ center: [pt.lng, pt.lat], duration: 600 });
   };
 
-  const profileDay = $derived(
-    routeHover.source === 'profile' && routeHover.distanceKm != null && hoverPoint
-      ? hoverPoint.dayIndex
-      : null
-  );
-  $effect(() => {
-    if (profileDay == null) return;
-    hover.enterProfile(profileDay);
-    return () => hover.leaveProfile();
-  });
-
   const scrollToDay = (i: number) => {
     document.getElementById(`day-${i}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
@@ -426,7 +412,7 @@
 
   <ElevationProfile
     {elevation}
-    hover={routeHover}
+    bind:hoverKm
     oncenter={centerOn}
     days={trip.days}
     clusters={profileClusters}

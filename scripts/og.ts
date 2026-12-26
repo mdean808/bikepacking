@@ -11,6 +11,7 @@
 // Requires Node 23.6+ (it imports .ts directly) and `pnpm install` for puppeteer.
 
 import { bbox } from '@turf/bbox';
+import { distance } from '@turf/distance';
 import { gpx } from '@tmcw/togeojson';
 import { DOMParser } from '@xmldom/xmldom';
 import type { FeatureCollection } from 'geojson';
@@ -24,32 +25,24 @@ import { TRIPS } from '../src/lib/trips.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
-/** Basemap for the trip cards. Vector, so it needs a real GL renderer to become a PNG. */
 const STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
 
 /** Required by the tiles' licence, and there is no live map under a PNG to carry it. */
 const ATTRIBUTION = '© OpenStreetMap contributors · OpenFreeMap';
 
-/** Space left around the fitted route. Extra at the bottom, where the title sits. */
 const FIT_PADDING = { top: 72, right: 72, bottom: 200, left: 72 };
-/** How far a short trip may zoom in, so one day's loop does not fill the frame. */
 const FIT_MAX_ZOOM = 10.5;
 
 /** Apple renders this one on a home screen, where transparency comes out black. */
 const TOUCH_ICON_PX = 180;
 
-/** Once the map says it is idle, how long to let the last tiles paint, in ms. */
 const SETTLE_MS = 1200;
-
-// --- palette, matching src/routes/layout.css -------------------------------
 
 const HAZY_IPA = '#aa953a';
 const HAZY_50 = '#fbf9ef';
 const HAZY_200 = '#e9e1b9';
 const HAZY_950 = '#312811';
 const INK = '#404040'; // neutral-700, the colour the h1 shadow is built from
-
-// --- assets inlined into the page ------------------------------------------
 
 const dataUri = (path: string, mime: string) =>
   `data:${mime};base64,${readFileSync(join(ROOT, path)).toString('base64')}`;
@@ -84,19 +77,6 @@ const blockShadow = (depth: number) =>
     const o = (i + 1) * 0.5;
     return `${o}px ${o}px 0px ${INK}`;
   }).join(', ');
-
-// --- trip geometry ---------------------------------------------------------
-
-/** Great-circle distance in km, matching what @turf/distance reports. */
-const haversineKm = (a: [number, number], b: [number, number]): number => {
-  const R = 6371.0088;
-  const rad = Math.PI / 180;
-  const dLat = (b[1] - a[1]) * rad;
-  const dLng = (b[0] - a[0]) * rad;
-  const h =
-    Math.sin(dLat / 2) ** 2 + Math.cos(a[1] * rad) * Math.cos(b[1] * rad) * Math.sin(dLng / 2) ** 2;
-  return 2 * R * Math.asin(Math.sqrt(h));
-};
 
 /** Every day of a trip as one 2D LineString, ordered day_1 first. */
 const dayLines = (folder: string): [number, number][][] => {
@@ -133,8 +113,6 @@ const boundsOf = (lines: [number, number][][]): [number, number, number, number]
       geometry: { type: 'LineString', coordinates }
     }))
   } as FeatureCollection) as [number, number, number, number];
-
-// --- page scaffolding ------------------------------------------------------
 
 const shell = (body: string, extraCss = '') => `<!doctype html>
 <html><head><meta charset="utf-8"><style>
@@ -176,8 +154,6 @@ const CAPTION_CSS = `
     font-family: 'DM Sans'; font-size: 15px; color: #1c1c1c;
     background: #ffffffcc; border-radius: 6px; padding: 3px 9px;
   }`;
-
-// --- rendering -------------------------------------------------------------
 
 const MAPLIBRE_JS = readFileSync(
   join(ROOT, 'node_modules/maplibre-gl/dist/maplibre-gl.js'),
@@ -315,8 +291,6 @@ const renderTouchIcon = async (browser: Browser) => {
   await page.close();
 };
 
-// --- entry point -----------------------------------------------------------
-
 const run = async () => {
   mkdirSync(join(ROOT, 'static/og'), { recursive: true });
 
@@ -346,7 +320,7 @@ const run = async () => {
 
     const km = lines.reduce((total, line) => {
       let d = 0;
-      for (let i = 1; i < line.length; i++) d += haversineKm(line[i - 1], line[i]);
+      for (let i = 1; i < line.length; i++) d += distance(line[i - 1], line[i]);
       return total + d;
     }, 0);
 

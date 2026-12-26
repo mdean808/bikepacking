@@ -3,6 +3,7 @@ import { buildTripElevation } from '$lib/elevation';
 import { getAlbumCover, getAlbumShareKey } from '$lib/immich';
 import { buildTrip } from '$lib/trip.server';
 import { TRIPS, type TripCard, type TripCardDay, type TripMeta } from '$lib/trips';
+import { bbox } from '@turf/bbox';
 import type { Position } from 'geojson';
 import type { PageServerLoad } from './$types';
 
@@ -25,23 +26,15 @@ const thin = (coords: Position[]): [number, number][] => {
 };
 
 /** Returns the box every day's line fits inside, or null when none has points. */
-const boundsOf = (days: TripCardDay[]): [number, number, number, number] | null => {
-  let minLng = Infinity;
-  let minLat = Infinity;
-  let maxLng = -Infinity;
-  let maxLat = -Infinity;
-
-  for (const day of days) {
-    for (const [lng, lat] of day.line) {
-      if (lng < minLng) minLng = lng;
-      if (lat < minLat) minLat = lat;
-      if (lng > maxLng) maxLng = lng;
-      if (lat > maxLat) maxLat = lat;
-    }
-  }
-
-  return minLng <= maxLng ? [minLng, minLat, maxLng, maxLat] : null;
-};
+const boundsOf = (days: TripCardDay[]): [number, number, number, number] | null =>
+  days.some((day) => day.line.length)
+    ? (bbox({ type: 'MultiLineString', coordinates: days.map((day) => day.line) }) as [
+        number,
+        number,
+        number,
+        number
+      ])
+    : null;
 
 const toCard = async (meta: TripMeta): Promise<TripCard> => {
   const trip = buildTrip(meta);

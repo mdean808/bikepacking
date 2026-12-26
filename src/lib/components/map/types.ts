@@ -35,6 +35,4 @@ export interface PhotoAnchor {
   image: Image;
   dayIndex: number;
   distanceKm: number;
-  elevationM: number;
-  offRouteKm: number;
 }

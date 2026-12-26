@@ -129,7 +129,7 @@ export const buildTripElevation = (
 };
 
 /** Returns the index of the day a cumulative trip distance falls within. */
-const dayAtDistance = (elev: TripElevation, distanceKm: number): number => {
+export const dayAtDistance = (elev: TripElevation, distanceKm: number): number => {
   let di = 0;
   for (let i = 0; i < elev.dayOffsetsKm.length; i++) {
     if (distanceKm >= elev.dayOffsetsKm[i]) di = i;
@@ -154,24 +154,8 @@ export const pointAtDistance = (
 };
 
 /**
- * Returns the cumulative trip distance of the point on day `dayIndex` nearest the
- * given coordinate. The caller already knows the day, so only that one is searched.
- */
-export const distanceAlongDay = (
-  elev: TripElevation,
-  dayIndex: number,
-  lng: number,
-  lat: number
-): number => {
-  const snapped = nearestPointOnLine(elev.dayLines[dayIndex], [lng, lat], { units: 'kilometers' });
-  return elev.dayOffsetsKm[dayIndex] + (snapped.properties.totalDistance ?? 0);
-};
-
-/**
  * Finds where an arbitrary point, such as a photo's geotag, sits on the route.
- * Returns the day it belongs to, its cumulative trip distance, the elevation
- * there, and how far off the line the point was, so callers can drop photos taken
- * nowhere near the route.
+ * Returns the day it belongs to and its cumulative trip distance.
  *
  * Pass `dayIndex` when the day is already known — from the photo's timestamp, say
  * — and only that day is searched. Without it every day is searched and the
@@ -185,7 +169,7 @@ export const anchorOnRoute = (
   lng: number,
   lat: number,
   dayIndex: number | null = null
-): { dayIndex: number; distanceKm: number; elevationM: number; offRouteKm: number } | null => {
+): { dayIndex: number; distanceKm: number } | null => {
   // A day with no length has only a stub line, which would match nothing useful.
   const candidates =
     dayIndex !== null && elev.dayLengthsKm[dayIndex] > 0
@@ -202,13 +186,7 @@ export const anchorOnRoute = (
     if (best === null || d < best.d) best = { d, di, local: snapped.properties.totalDistance ?? 0 };
   }
   if (best === null) return null;
-  const distanceKm = elev.dayOffsetsKm[best.di] + best.local;
-  return {
-    dayIndex: best.di,
-    distanceKm,
-    elevationM: elevationAtDistance(elev, distanceKm) ?? 0,
-    offRouteKm: best.d
-  };
+  return { dayIndex: best.di, distanceKm: elev.dayOffsetsKm[best.di] + best.local };
 };
 
 /**
