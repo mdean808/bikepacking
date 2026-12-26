@@ -9,13 +9,10 @@ const CHEVRON_RIGHT = 'm9 18 6-6-6-6';
 /** Arrows sit on top of the day's own colour, so they need to contrast with it. */
 export const ARROW_COLOR = '#ffffff';
 
-/** Stroke weight in the icon's 24-unit box. Lucide draws at 2; heavier reads better small. */
 export const ARROW_STROKE_WIDTH = 3;
 
-/** Size of the registered image in logical px, before `icon-size` scales it. */
 export const ARROW_PX = 24;
 
-/** The chevron is rasterised at this multiple of `ARROW_PX` to stay crisp on HiDPI screens. */
 export const ARROW_PIXEL_RATIO = 2;
 
 let cached: ImageData | null = null;

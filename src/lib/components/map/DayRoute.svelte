@@ -13,10 +13,8 @@
 
   let { data, index, color, offset, dimmed = false }: Props = $props();
 
-  /** Screen px between arrows, so their density holds as you zoom. */
   const ARROW_SPACING = 120;
 
-  /** Scales the 24px icon down to something that sits on a 4px line. */
   const ARROW_SIZE = 0.5;
 
   const arrowId = $derived(`route-arrow-${index}`);

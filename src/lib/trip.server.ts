@@ -13,13 +13,8 @@ const gpxFiles = import.meta.glob('$lib/assets/gpx/**/*.gpx', {
 const toGeoJSON = (raw: string): FeatureCollection =>
   gpx(new DOMParser().parseFromString(raw, 'text/xml'));
 
-// Cache of trips already built, so a folder's GPX is only parsed once per process.
 const parsed = new Map<string, Trip>();
 
-/**
- * Parses every GPX file in one trip folder to GeoJSON, ordered by day number
- * (day_2 before day_10).
- */
 const dayTracks = (folder: string): FeatureCollection[] =>
   Object.entries(gpxFiles)
     .filter(([path]) => path.includes(`/gpx/${folder}/`))
@@ -37,7 +32,6 @@ const featureTimes = (properties: Feature['properties']): unknown[] => {
   return Array.isArray(times) ? times.flat() : [];
 };
 
-/** Returns the span a day's track was recording over, or null if it has no times. */
 const timeWindow = (fc: FeatureCollection): DayWindow | null => {
   let startedAt = Infinity;
   let endedAt = -Infinity;

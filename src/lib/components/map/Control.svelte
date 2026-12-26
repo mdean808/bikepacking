@@ -6,12 +6,9 @@
 
   let { children }: { children: Snippet } = $props();
 
-  /** Closed at every width until the cog is pressed, so the map starts unobscured. */
   let open = $state(false);
 
-  /** How long the panel takes to grow out of and shrink back into the cog, in ms. */
   const PANEL_MS = 160;
-  /** The size it grows from, as a fraction: 1 would be a plain fade. */
   const PANEL_FROM = 0.9;
 
   const glass = 'border border-white/15 bg-black/55 text-white backdrop-blur-sm';

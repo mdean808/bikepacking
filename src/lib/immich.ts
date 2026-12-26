@@ -30,10 +30,6 @@ export const getAlbumShareKey = async (albumId: string): Promise<string> => {
   return link.key;
 };
 
-/**
- * Returns how many assets an album holds and which one Immich uses as its cover.
- * The cover is null for an empty album.
- */
 export const getAlbumCover = async (
   albumId: string
 ): Promise<{ assetCount: number; coverAssetId: string | null }> => {
@@ -57,7 +53,6 @@ const paginateAlbumAssets = async (id: string, page: number = 1) => {
   };
 };
 
-/** Fetches every asset in an album, following pagination to the last page. */
 export const getAllAlbumAssets = async (id: string) => {
   let page: number | null = 1;
   const assets: AssetResponseDto[] = [];

@@ -17,12 +17,9 @@
 
   let { trip, index }: Props = $props();
 
-  /** How long one day's line takes to draw itself, in ms. */
   const DAY_DRAW_MS = 700;
-  /** Pause between one day finishing and the next starting, in ms. */
   const DAY_GAP_MS = 120;
   const ROUTE_WIDTH = 3;
-  /** Space left around the fitted route on a card map, in px. */
   const CARD_FIT_PADDING = 24;
   const CARD_FIT_MAX_ZOOM = 11;
 
@@ -84,11 +81,9 @@
 
   $effect(() => () => cancelAnimationFrame(frame));
 
-  /** The distance currently on screen, so the readout and the lines agree. */
   const kmDrawn = $derived(
     trip.days.reduce((sum, day, i) => sum + day.distanceKm * (drawn[i] ?? 0), 0)
   );
-  /** Days whose line has started, ticking up as each one begins. */
   const daysDrawn = $derived(drawn.filter((p) => p > 0).length);
 
   /** Groups thousands with a comma, fixed rather than by locale so the prerendered
@@ -119,7 +114,6 @@
     trip.days.map((d) => `${d.title} — ${Math.round(d.distanceKm)} km`).join(', ')
   );
 
-  /** Puts the map on the right for every other card, so the list alternates. */
   const reversed = $derived(index % 2 === 1);
 </script>
 

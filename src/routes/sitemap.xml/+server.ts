@@ -7,7 +7,6 @@ import type { RequestHandler } from './$types';
 // layout, and an un-prerendered route in a static build is a 404.
 export const prerender = true;
 
-/** `lastmod` wants a date only; the ride date is the one date a trip has. */
 const day = (d: Date) => d.toISOString().slice(0, 10);
 
 export const GET: RequestHandler = async () => {
